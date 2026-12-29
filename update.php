@@ -2,9 +2,9 @@
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Login Page</title>
-    <link rel="stylesheet" type="text/css" href="style_body.css">
-    <link rel="stylesheet" type="text/css" href="style_update.css">
-    <link rel="stylesheet" type="text/css" href="style_table.css">
+    <link rel="stylesheet" type="text/css" href="css/style_body.css">
+    <link rel="stylesheet" type="text/css" href="css/style_update.css">
+    <link rel="stylesheet" type="text/css" href="css/style_table.css">
     <link rel="icon" href="images/students_league.ico">
 </head>
 <body>
@@ -12,6 +12,8 @@
 <?php
 include "connection.php";
 include "nav_bar.php";
+
+$basePath = defined('BASE_URL') ? BASE_URL : '/dev/';
 
 if($_SESSION["admin"]) {
     $table = $_SESSION["table"];
@@ -104,24 +106,38 @@ if($_SESSION["admin"]) {
                 echo "<script>alert(\"Nu s-a gasit faza!\")</script>";
         }
         if(!empty($_GET["sport_team1"])){
-            $query = "SELECT EchipaID FROM echipe WHERE NumeEchipa='".$_GET["sport_team1"]."'";
-            $query_run = mysqli_query($connection, $query);
-            if($team1 = mysqli_fetch_array($query_run)) {
-                $query = "UPDATE meciuri SET Echipa1ID='" . $team1["EchipaID"] . "' WHERE MeciID='" . $_GET["id_sport_match"] . "'";
+            $team1_name = trim($_GET["sport_team1"]);
+            if (strcasecmp($team1_name, "TBA") === 0) {
+                $query = "UPDATE meciuri SET Echipa1ID = NULL WHERE MeciID='" . $_GET["id_sport_match"] . "'";
                 mysqli_query($connection, $query);
             }
-            else
-                echo "<script>alert(\"Nu s-a gasit echipa 1!\")</script>";
+            else {
+                $query = "SELECT EchipaID FROM echipe WHERE NumeEchipa='".$team1_name."'";
+                $query_run = mysqli_query($connection, $query);
+                if($team1 = mysqli_fetch_array($query_run)) {
+                    $query = "UPDATE meciuri SET Echipa1ID='" . $team1["EchipaID"] . "' WHERE MeciID='" . $_GET["id_sport_match"] . "'";
+                    mysqli_query($connection, $query);
+                }
+                else
+                    echo "<script>alert(\"Nu s-a gasit echipa 1!\")</script>";
+            }
         }
         if(!empty($_GET["sport_team2"])){
-            $query = "SELECT EchipaID FROM echipe WHERE NumeEchipa='".$_GET["sport_team2"]."'";
-            $query_run = mysqli_query($connection, $query);
-            if($team2 = mysqli_fetch_array($query_run)) {
-                $query = "UPDATE meciuri SET Echipa2ID='" . $team2["EchipaID"] . "' WHERE MeciID='" . $_GET["id_sport_match"] . "'";
+            $team2_name = trim($_GET["sport_team2"]);
+            if (strcasecmp($team2_name, "TBA") === 0) {
+                $query = "UPDATE meciuri SET Echipa2ID = NULL WHERE MeciID='" . $_GET["id_sport_match"] . "'";
                 mysqli_query($connection, $query);
             }
-            else
-                echo "<script>alert(\"Nu s-a gasit echipa 2!\")</script>";
+            else {
+                $query = "SELECT EchipaID FROM echipe WHERE NumeEchipa='".$team2_name."'";
+                $query_run = mysqli_query($connection, $query);
+                if($team2 = mysqli_fetch_array($query_run)) {
+                    $query = "UPDATE meciuri SET Echipa2ID='" . $team2["EchipaID"] . "' WHERE MeciID='" . $_GET["id_sport_match"] . "'";
+                    mysqli_query($connection, $query);
+                }
+                else
+                    echo "<script>alert(\"Nu s-a gasit echipa 2!\")</script>";
+            }
         }
         if(!empty($_GET["score_team1"])){
             $query = "UPDATE meciuri SET ScorEchipa1='" . $_GET["score_team1"] . "' WHERE MeciID='" . $_GET["id_sport_match"] . "'";
@@ -246,42 +262,51 @@ if($_SESSION["admin"]) {
 
     if(isset($_GET["btn_football"])) {
         $table = "echipe";
-        $query = "SELECT NumeEchipa FROM echipe";
-        $query_run_teams = mysqli_query($connection,$query);
-        $nr_echipe = mysqli_num_rows($query_run_teams);
-        for($index = 0; $index < $nr_echipe; $index++) {
-            $puncte = 0;
-            $nume_echipa = mysqli_fetch_array($query_run_teams);
-            $query = "SELECT SUM(S.PuncteCastig) AS Puncte
-                    FROM meciuri M
-                    JOIN sporturi S ON M.SportID = S.SportID
-                    JOIN faze F ON M.FazaID = F.FazaID
-                    JOIN echipe E1 ON M.Echipa1ID = E1.EchipaID
-                    JOIN echipe E2 ON M.Echipa2ID = E2.EchipaID
-                    WHERE ((E1.NumeEchipa = '".$nume_echipa["NumeEchipa"]."' AND M.ScorEchipa1>M.ScorEchipa2)
-                    OR (E2.NumeEchipa = '".$nume_echipa["NumeEchipa"]."' AND M.ScorEchipa1<M.ScorEchipa2))
-                    AND F.Nume = 'Preliminarii' AND S.NumeCompetitie = 'Football'";
-            $query_run = mysqli_query($connection, $query);
-            $row = mysqli_fetch_array($query_run);
-            if($row["Puncte"])
-                $puncte += $row["Puncte"];
+        $query = "SELECT SportID FROM sporturi WHERE NumeCompetitie = 'Fotbal'";
+        $query_run = mysqli_query($connection, $query);
+        $football_sport = mysqli_fetch_array($query_run);
 
-            $query = "SELECT SUM(S.PuncteEgal) AS Puncte
-                    FROM meciuri M
-                    JOIN sporturi S ON M.SportID = S.SportID
-                    JOIN faze F ON M.FazaID = F.FazaID
-                    JOIN echipe E1 ON M.Echipa1ID = E1.EchipaID
-                    JOIN echipe E2 ON M.Echipa2ID = E2.EchipaID
-                    WHERE ((E1.NumeEchipa = '".$nume_echipa["NumeEchipa"]."' AND M.ScorEchipa1=M.ScorEchipa2)
-                    OR (E2.NumeEchipa = '".$nume_echipa["NumeEchipa"]."' AND M.ScorEchipa1=M.ScorEchipa2))
-                    AND F.Nume = 'Preliminarii' AND S.NumeCompetitie = 'Football'";
-            $query_run = mysqli_query($connection, $query);
-            $row = mysqli_fetch_array($query_run);
-            if($row["Puncte"])
-                $puncte += $row["Puncte"];
+        if ($football_sport) {
+            $sport_id = (int)$football_sport["SportID"];
+            $query = "SELECT E.EchipaID, E.NumeEchipa
+                    FROM echipe_sporturi ES
+                    JOIN echipe E ON E.EchipaID = ES.EchipaID
+                    WHERE ES.SportID = ".$sport_id." AND ES.TipFaza = 'Preliminarii'";
+            $query_run_teams = mysqli_query($connection, $query);
 
-            $query = "UPDATE echipe SET PuncteFotbal=".$puncte." WHERE NumeEchipa='".$nume_echipa["NumeEchipa"]."'";
-            mysqli_query($connection, $query);
+            while ($team = mysqli_fetch_array($query_run_teams)) {
+                $puncte = 0;
+                $query = "SELECT SUM(S.PuncteCastig) AS Puncte
+                        FROM meciuri M
+                        JOIN sporturi S ON M.SportID = S.SportID
+                        JOIN faze F ON M.FazaID = F.FazaID
+                        WHERE ((M.Echipa1ID = ".$team["EchipaID"]." AND M.ScorEchipa1>M.ScorEchipa2)
+                        OR (M.Echipa2ID = ".$team["EchipaID"]." AND M.ScorEchipa1<M.ScorEchipa2))
+                        AND F.Nume = 'Preliminarii' AND M.SportID = ".$sport_id;
+                $query_run = mysqli_query($connection, $query);
+                $row = mysqli_fetch_array($query_run);
+                if($row["Puncte"])
+                    $puncte += $row["Puncte"];
+
+                $query = "SELECT SUM(S.PuncteEgal) AS Puncte
+                        FROM meciuri M
+                        JOIN sporturi S ON M.SportID = S.SportID
+                        JOIN faze F ON M.FazaID = F.FazaID
+                        WHERE ((M.Echipa1ID = ".$team["EchipaID"]." AND M.ScorEchipa1=M.ScorEchipa2)
+                        OR (M.Echipa2ID = ".$team["EchipaID"]." AND M.ScorEchipa1=M.ScorEchipa2))
+                        AND F.Nume = 'Preliminarii' AND M.SportID = ".$sport_id;
+                $query_run = mysqli_query($connection, $query);
+                $row = mysqli_fetch_array($query_run);
+                if($row["Puncte"])
+                    $puncte += $row["Puncte"];
+
+                $query = "UPDATE echipe_sporturi
+                        SET Puncte = ".$puncte."
+                        WHERE EchipaID = ".(int)$team["EchipaID"]."
+                        AND SportID = ".$sport_id."
+                        AND TipFaza = 'Preliminarii'";
+                mysqli_query($connection, $query);
+            }
         }
     }
     ?>
@@ -384,11 +409,11 @@ if($_SESSION["admin"]) {
                     <label><input type="text" name="sport_phase" ></label>
                 </div>
                 <div class="column">
-                    <b>Echipa1</b>
+                    <b>Echipa1 (TBA pentru loc liber)</b>
                     <label><input type="text" name="sport_team1" ></label>
                 </div>
                 <div class="column">
-                    <b>Echipa2</b>
+                    <b>Echipa2 (TBA pentru loc liber)</b>
                     <label><input type="text" name="sport_team2" ></label>
                 </div>
                 <div class="column">
@@ -525,7 +550,7 @@ if($_SESSION["admin"]) {
     <div class="card">
         <?php
         switch($table) {
-            case "echipe":      $query = "SELECT E.EchipaID, S.Nume 'Nume Capitan', S.Prenume 'Prenume Capitan', E.NumeEchipa 'Nume Echipa', E.PuncteFotbal 'Puncte Football'
+            case "echipe":      $query = "SELECT E.EchipaID, S.Nume 'Nume Capitan', S.Prenume 'Prenume Capitan', E.NumeEchipa 'Nume Echipa'
                                         FROM echipe E
                                         LEFT JOIN studenti S ON S.StudentID = E.CapitanID";
                 break;
@@ -538,7 +563,9 @@ if($_SESSION["admin"]) {
                 break;
             case "faze":        $query = "SELECT * FROM faze";
                 break;
-            case "meciuri":     $query = "SELECT M.MeciID, S.NumeCompetitie, F.Nume AS Faza, E1.NumeEchipa AS Echipa1, E2.NumeEchipa AS Echipa2, M.ScorEchipa1, M.ScorEchipa2, M.OraIncepere, M.OraSfarsit, M.Locatie
+            case "meciuri":     $query = "SELECT M.MeciID, S.NumeCompetitie, F.Nume AS Faza,
+                                        COALESCE(E1.NumeEchipa, 'TBA') AS Echipa1, COALESCE(E2.NumeEchipa, 'TBA') AS Echipa2,
+                                        M.ScorEchipa1, M.ScorEchipa2, M.OraIncepere, M.OraSfarsit, M.Locatie
                                         FROM meciuri M
                                         LEFT JOIN sporturi S ON M.SportID = S.SportID
                                         LEFT JOIN faze F ON M.FazaID = F.FazaID
@@ -547,7 +574,7 @@ if($_SESSION["admin"]) {
                 break;
             case "sporturi":    $query = "SELECT * FROM sporturi";
                 break;
-            default:            header("Location: http://localhost/StudentsLeague/admin.php");
+            default:            header("Location: " . $basePath . "admin.php");
                 exit();
 
         }
@@ -578,7 +605,7 @@ if($_SESSION["admin"]) {
     <?php
 }
 else{
-    header("Location: http://localhost/StudentsLeague/login.php");
+    header("Location: " . $basePath . "login.php");
     exit();
 }
 ?>

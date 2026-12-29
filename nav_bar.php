@@ -1,8 +1,30 @@
-<link rel="stylesheet" type="text/css" href="style_navbar.css">
+<link rel="stylesheet" type="text/css" href="css/style_navbar.css">
 <?php
-session_start();
 
-if($_SESSION["admin"]){
+if (!defined('BASE_URL')) {
+    $docRoot = rtrim(str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT'] ?? '')), '/');
+    $appDir  = rtrim(str_replace('\\', '/', realpath(__DIR__)), '/');
+
+    if ($docRoot !== '' && strpos($appDir, $docRoot) === 0) {
+        $relativePath = substr($appDir, strlen($docRoot));
+        $baseUrl = ($relativePath === '' ? '' : $relativePath) . '/';
+    } else {
+        // Fallback daca fisierul e inclus dintr-un subdirector (ex. /api sau /auth)
+        $scriptDir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
+        $baseUrl = rtrim($scriptDir, '/') . '/';
+    }
+
+    define('BASE_URL', $baseUrl);
+}
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+$isAdmin = !empty($_SESSION["admin"]);
+$isLoggedIn = !empty($_SESSION["logged_in"]);
+
+if($isAdmin){
     ?>
     <ul>
         <li class="nav_icon"><a href="index.php"><img src="images/students_league_orange.png" alt="logo" class="logo"></a></li>
@@ -15,7 +37,7 @@ if($_SESSION["admin"]){
     <?php
 }
 else{
-    if($_SESSION["logged_in"]){
+    if($isLoggedIn){
         ?>
         <ul>
             <li class="nav_icon"><a href="index.php"><img src="images/students_league_orange.png" alt="logo" class="logo"></a></li>

@@ -2,9 +2,9 @@
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Profile Page</title>
-    <link rel="stylesheet" type="text/css" href="style_body.css">
-    <link rel="stylesheet" type="text/css" href="style_profile.css">
-    <link rel="stylesheet" type="text/css" href="style_table.css">
+    <link rel="stylesheet" type="text/css" href="css/style_body.css">
+    <link rel="stylesheet" type="text/css" href="css/style_profile.css">
+    <link rel="stylesheet" type="text/css" href="css/style_table.css">
     <link rel="icon" href="images/students_league.ico">
 </head>
 
@@ -15,8 +15,10 @@
     include 'nav_bar.php';
     date_default_timezone_set("Europe/Bucharest");
 
+$basePath = defined('BASE_URL') ? BASE_URL : '/dev/';
+    
 if($_SESSION["admin"]) {
-    header("Location: http://localhost/StudentsLeague/admin.php");
+    header("Location: " . $basePath . "admin.php");
     exit();
 }
 
@@ -103,8 +105,8 @@ if($_SESSION["logged_in"] && $_SESSION["username"] != "")
             $query = "SELECT DISTINCT S.NumeCompetitie
                     FROM meciuri M
                     JOIN sporturi S ON M.SportID = S.SportID
-                    JOIN echipe E1 ON M.Echipa1ID = E1.EchipaID
-                    JOIN echipe E2 ON M.Echipa2ID = E2.EchipaID
+                    LEFT JOIN echipe E1 ON M.Echipa1ID = E1.EchipaID
+                    LEFT JOIN echipe E2 ON M.Echipa2ID = E2.EchipaID
                     WHERE E1.NumeEchipa = '".$my_team."' OR E2.NumeEchipa = '".$my_team."'
                     ORDER BY S.SportID";
             $query_run = mysqli_query($connection, $query);
@@ -123,12 +125,15 @@ if($_SESSION["logged_in"] && $_SESSION["username"] != "")
     <div id="popup" class="modal">
     <?php
         for($index = 0; $index < $nr_sport; $index++) {
-            $query = "SELECT F.Nume AS Faza, E1.NumeEchipa AS Echipa1, E2.NumeEchipa AS Echipa2, M.ScorEchipa1, M.ScorEchipa2, M.OraIncepere, M.OraSfarsit, M.Locatie
+            $query = "SELECT F.Nume AS Faza,
+                            COALESCE(E1.NumeEchipa, 'TBA') AS Echipa1,
+                            COALESCE(E2.NumeEchipa, 'TBA') AS Echipa2,
+                            M.ScorEchipa1, M.ScorEchipa2, M.OraIncepere, M.OraSfarsit, M.Locatie
                     FROM meciuri M
                     JOIN sporturi S ON M.SportID = S.SportID
                     JOIN faze F ON M.FazaID = F.FazaID
-                    JOIN echipe E1 ON M.Echipa1ID = E1.EchipaID
-                    JOIN echipe E2 ON M.Echipa2ID = E2.EchipaID
+                    LEFT JOIN echipe E1 ON M.Echipa1ID = E1.EchipaID
+                    LEFT JOIN echipe E2 ON M.Echipa2ID = E2.EchipaID
                     WHERE (E1.NumeEchipa = '".$my_team."' OR E2.NumeEchipa = '".$my_team."') AND S.NumeCompetitie = '".$sports[$index]."'
                     ORDER BY M.OraIncepere";
             $query_run = mysqli_query($connection, $query);
@@ -153,7 +158,12 @@ if($_SESSION["logged_in"] && $_SESSION["username"] != "")
                     <?php
                     $nr_crt = 0;
                     while ($row){
-                        $nr_crt += 1;?>
+                        $nr_crt += 1;
+                        $echipa1_castigatoare = $row["ScorEchipa1"] !== null && $row["ScorEchipa2"] !== null
+                            && $row["ScorEchipa1"] > $row["ScorEchipa2"];
+                        $echipa2_castigatoare = $row["ScorEchipa1"] !== null && $row["ScorEchipa2"] !== null
+                            && $row["ScorEchipa2"] > $row["ScorEchipa1"];
+                        ?>
 
                         <!---------------- Scrierea randurilor in tabel -------------------->
 
@@ -164,16 +174,16 @@ if($_SESSION["logged_in"] && $_SESSION["username"] != "")
                             <!---------------- Bolduirea numelui echipei din care face perte user-ul, in tabel -------------------->
 
                             <?php if($row["Echipa1"] == $my_team) {?>
-                                <td <?php if($row["ScorEchipa1"] > $row["ScorEchipa2"]) echo "class=\"winscore\""?>><b><?php echo $row["Echipa1"];?></b></td>
-                                <td <?php if($row["ScorEchipa1"] < $row["ScorEchipa2"]) echo "class=\"winscore\""?>><?php echo $row["Echipa2"];?></td><?php
+                                <td <?php if($echipa1_castigatoare) echo "class=\"winscore\""?>><b><?php echo $row["Echipa1"];?></b></td>
+                                <td <?php if($echipa2_castigatoare) echo "class=\"winscore\""?>><?php echo $row["Echipa2"];?></td><?php
                             }
                             else {?>
-                            <td <?php if($row["ScorEchipa1"] > $row["ScorEchipa2"]) echo "class=\"winscore\""?>><?php echo $row["Echipa1"];?></td>
-                            <td <?php if($row["ScorEchipa1"] < $row["ScorEchipa2"]) echo "class=\"winscore\""?>><b><?php echo $row["Echipa2"];?></b></td><?php
+                            <td <?php if($echipa1_castigatoare) echo "class=\"winscore\""; ?>><?php echo $row["Echipa1"];?></td>
+                            <td <?php if($echipa2_castigatoare) echo "class=\"winscore\""?>><b><?php echo $row["Echipa2"];?></b></td><?php
                             } ?>
 
-                            <td><?php echo $row["ScorEchipa1"];?></td>
-                            <td><?php echo $row["ScorEchipa2"];?></td>
+                            <td><?php echo $row["ScorEchipa1"] !== null ? $row["ScorEchipa1"] : "-";?></td>
+                            <td><?php echo $row["ScorEchipa2"] !== null ? $row["ScorEchipa2"] : "-";?></td>
                             <td><?php echo $row["OraIncepere"];?></td>
                             <td><?php echo $row["OraSfarsit"];?></td>
                             <td><?php echo $row["Locatie"];?></td>

@@ -2,8 +2,8 @@
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Login Page</title>
-    <link rel="stylesheet" type="text/css" href="style_body.css">
-    <link rel="stylesheet" type="text/css" href="style_stats.css">
+    <link rel="stylesheet" type="text/css" href="css/style_body.css">
+    <link rel="stylesheet" type="text/css" href="css/style_stats.css">
     <link rel="icon" href="images/students_league.ico">
 </head>
 <body>

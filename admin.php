@@ -2,8 +2,8 @@
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Login Page</title>
-    <link rel="stylesheet" type="text/css" href="style_body.css">
-    <link rel="stylesheet" type="text/css" href="style_admin.css">
+    <link rel="stylesheet" type="text/css" href="css/style_body.css">
+    <link rel="stylesheet" type="text/css" href="css/style_admin.css">
     <link rel="icon" href="images/students_league.ico">
 </head>
 <body>
@@ -11,6 +11,8 @@
 <?php
 include 'connection.php';
 include 'nav_bar.php';
+
+$basePath = defined('BASE_URL') ? BASE_URL : '/dev/';
 
 if($_SESSION["admin"]) {
 ?>
@@ -55,7 +57,7 @@ if($_SESSION["admin"]) {
 <?php
 }
 else{
-    header("Location: http://localhost/StudentsLeague/login.php");
+    header("Location: ".$basePath."login.php");
     exit();
 }
 ?>

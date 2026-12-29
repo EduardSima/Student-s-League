@@ -2,9 +2,9 @@
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Login Page</title>
-    <link rel="stylesheet" type="text/css" href="style_body.css">
-    <link rel="stylesheet" type="text/css" href="style_insert.css">
-    <link rel="stylesheet" type="text/css" href="style_table.css">
+    <link rel="stylesheet" type="text/css" href="css/style_body.css">
+    <link rel="stylesheet" type="text/css" href="css/style_insert.css">
+    <link rel="stylesheet" type="text/css" href="css/style_table.css">
     <link rel="icon" href="images/students_league.ico">
 </head>
 <body>
@@ -12,6 +12,8 @@
 <?php
 include "connection.php";
 include "nav_bar.php";
+
+$basePath = defined('BASE_URL') ? BASE_URL : '/dev/';
 
 if($_SESSION["admin"]) {
     $table = $_SESSION["table"];
@@ -25,8 +27,8 @@ if($_SESSION["admin"]) {
             $query_run = mysqli_query($connection, $query);
             if($row = mysqli_fetch_array($query_run)){
                 $id_student = $row["StudentID"];
-                $query = "INSERT INTO echipe (CapitanID, NumeEchipa, PuncteFotbal)
-                VALUES('$id_student', '".$_GET["team_name"]."', '0')";
+                $query = "INSERT INTO echipe (CapitanID, NumeEchipa)
+                VALUES('$id_student', '".$_GET["team_name"]."')";
                 mysqli_query($connection, $query);
             }
             else{
@@ -34,8 +36,8 @@ if($_SESSION["admin"]) {
             }
         }
         else {
-            $query = "INSERT INTO echipe (CapitanID, NumeEchipa, PuncteFotbal)
-                VALUES(NULL, '" . $_GET["team_name"] . "', '0')";
+            $query = "INSERT INTO echipe (CapitanID, NumeEchipa)
+                VALUES(NULL, '" . $_GET["team_name"] . "')";
             mysqli_query($connection, $query);
         }
     }
@@ -83,68 +85,58 @@ if($_SESSION["admin"]) {
         $query = "SELECT FazaID FROM faze WHERE Nume='".$_GET["sport_phase"]."'";
         $query_run = mysqli_query($connection, $query);
         $phase = mysqli_fetch_array($query_run);
-        $query = "SELECT EchipaID FROM echipe WHERE NumeEchipa='".$_GET["sport_team1"]."'";
-        $query_run = mysqli_query($connection, $query);
-        $team1 = mysqli_fetch_array($query_run);
-        $query = "SELECT EchipaID FROM echipe WHERE NumeEchipa='".$_GET["sport_team2"]."'";
-        $query_run = mysqli_query($connection, $query);
-        $team2 = mysqli_fetch_array($query_run);
-        if($sport && $phase && $team1 && $team2){
+        $team1_name = isset($_GET["sport_team1"]) ? trim($_GET["sport_team1"]) : "";
+        $team2_name = isset($_GET["sport_team2"]) ? trim($_GET["sport_team2"]) : "";
+        $team1_is_tba = $team1_name === "" || strcasecmp($team1_name, "TBA") === 0;
+        $team2_is_tba = $team2_name === "" || strcasecmp($team2_name, "TBA") === 0;
+        $team1 = NULL;
+        $team2 = NULL;
+
+        if (!$team1_is_tba) {
+            $query = "SELECT EchipaID FROM echipe WHERE NumeEchipa='".$team1_name."'";
+            $query_run = mysqli_query($connection, $query);
+            $team1 = mysqli_fetch_array($query_run);
+        }
+        if (!$team2_is_tba) {
+            $query = "SELECT EchipaID FROM echipe WHERE NumeEchipa='".$team2_name."'";
+            $query_run = mysqli_query($connection, $query);
+            $team2 = mysqli_fetch_array($query_run);
+        }
+
+        if($sport && $phase && ($team1_is_tba || $team1) && ($team2_is_tba || $team2)){
+            $team1_id = $team1 ? (int)$team1["EchipaID"] : "NULL";
+            $team2_id = $team2 ? (int)$team2["EchipaID"] : "NULL";
             $query = "INSERT INTO meciuri (SportID, FazaID, Echipa1ID, Echipa2ID)
-                VALUES('" . $sport["SportID"] . "', '" . $phase["FazaID"] . "', '" . $team1["EchipaID"] . "', '" . $team2["EchipaID"] . "')";
-            mysqli_query($connection, $query);
+                VALUES(" . (int)$sport["SportID"] . ", " . (int)$phase["FazaID"] . ", " . $team1_id . ", " . $team2_id . ")";
+
+            if (mysqli_query($connection, $query)) {
+                $match_id = mysqli_insert_id($connection);
+
+                if(isset($_GET["score_team1"]) && $_GET["score_team1"] !== "") {
+                    $query = "UPDATE meciuri SET ScorEchipa1 = '".(int)$_GET["score_team1"]."' WHERE MeciID = ".$match_id;
+                    mysqli_query($connection, $query);
+                }
+                if(isset($_GET["score_team2"]) && $_GET["score_team2"] !== "") {
+                    $query = "UPDATE meciuri SET ScorEchipa2 = '".(int)$_GET["score_team2"]."' WHERE MeciID = ".$match_id;
+                    mysqli_query($connection, $query);
+                }
+                if(!empty($_GET["time_start"])) {
+                    $query = "UPDATE meciuri SET OraIncepere = '".$_GET["time_start"]."' WHERE MeciID = ".$match_id;
+                    mysqli_query($connection, $query);
+                }
+                if(!empty($_GET["time_finish"])) {
+                    $query = "UPDATE meciuri SET OraSfarsit = '".$_GET["time_finish"]."' WHERE MeciID = ".$match_id;
+                    mysqli_query($connection, $query);
+                }
+                if(!empty($_GET["sport_location"])) {
+                    $query = "UPDATE meciuri SET Locatie = '".$_GET["sport_location"]."' WHERE MeciID = ".$match_id;
+                    mysqli_query($connection, $query);
+                }
+            } else {
+                echo "<script>alert(\"Meciul nu a putut fi salvat!\")</script>";
+            }
         } else{
-            echo "<script>alert(\"Competitia, faza sau echipele nu exista!\")</script>";
-        }
-
-        if(!empty($_GET["score_team1"])) {
-            $query = "UPDATE meciuri
-                    SET ScorEchipa1 = '".$_GET["score_team1"]."'
-                    WHERE SportID='" . $sport["SportID"] . "'
-                    AND FazaID='" . $phase["FazaID"] . "'
-                    AND Echipa1ID='" . $team1["EchipaID"] . "'
-                    AND Echipa2ID='" . $team2["EchipaID"] . "'";
-            mysqli_query($connection, $query);
-        }
-
-        if(!empty($_GET["score_team2"])) {
-            $query = "UPDATE meciuri
-                    SET ScorEchipa2 = '".$_GET["score_team2"]."'
-                    WHERE SportID='" . $sport["SportID"] . "'
-                    AND FazaID='" . $phase["FazaID"] . "'
-                    AND Echipa1ID='" . $team1["EchipaID"] . "'
-                    AND Echipa2ID='" . $team2["EchipaID"] . "'";
-            mysqli_query($connection, $query);
-        }
-
-        if(!empty($_GET["time_start"])) {
-            $query = "UPDATE meciuri
-                    SET OraIncepere = '".$_GET["time_start"]."'
-                    WHERE SportID='" . $sport["SportID"] . "'
-                    AND FazaID='" . $phase["FazaID"] . "'
-                    AND Echipa1ID='" . $team1["EchipaID"] . "'
-                    AND Echipa2ID='" . $team2["EchipaID"] . "'";
-            mysqli_query($connection, $query);
-        }
-
-        if(!empty($_GET["time_finish"])) {
-            $query = "UPDATE meciuri
-                    SET OraSfarsit = '".$_GET["time_finish"]."'
-                    WHERE SportID='" . $sport["SportID"] . "'
-                    AND FazaID='" . $phase["FazaID"] . "'
-                    AND Echipa1ID='" . $team1["EchipaID"] . "'
-                    AND Echipa2ID='" . $team2["EchipaID"] . "'";
-            mysqli_query($connection, $query);
-        }
-
-        if(!empty($_GET["sport_location"])) {
-            $query = "UPDATE meciuri
-                    SET Locatie = '".$_GET["sport_location"]."'
-                    WHERE SportID='" . $sport["SportID"] . "'
-                    AND FazaID='" . $phase["FazaID"] . "'
-                    AND Echipa1ID='" . $team1["EchipaID"] . "'
-                    AND Echipa2ID='" . $team2["EchipaID"] . "'";
-            mysqli_query($connection, $query);
+            echo "<script>alert(\"Competitia, faza sau echipele selectate nu exista!\")</script>";
         }
     }
 
@@ -311,12 +303,12 @@ if($_SESSION["admin"]) {
                         <label><input type="text" name="sport_phase" required></label>
                     </div>
                     <div class="column">
-                        <b>Echipa1*</b>
-                        <label><input type="text" name="sport_team1" required></label>
+                        <b>Echipa1 (optional, TBA daca lipseste)</b>
+                        <label><input type="text" name="sport_team1"></label>
                     </div>
                     <div class="column">
-                        <b>Echipa2*</b>
-                        <label><input type="text" name="sport_team2" required></label>
+                        <b>Echipa2 (optional, TBA daca lipseste)</b>
+                        <label><input type="text" name="sport_team2"></label>
                     </div>
                     <div class="column">
                         <b>Scor Echipa 1</b>
@@ -443,7 +435,7 @@ if($_SESSION["admin"]) {
     <div class="card">
         <?php
         switch($table) {
-            case "echipe":      $query = "SELECT E.EchipaID, S.Nume 'Nume Capitan', S.Prenume 'Prenume Capitan', E.NumeEchipa 'Nume Echipa', E.PuncteFotbal 'Puncte Football'
+            case "echipe":      $query = "SELECT E.EchipaID, S.Nume 'Nume Capitan', S.Prenume 'Prenume Capitan', E.NumeEchipa 'Nume Echipa'
                                         FROM echipe E
                                         LEFT JOIN studenti S ON S.StudentID = E.CapitanID";
                                 break;
@@ -456,7 +448,9 @@ if($_SESSION["admin"]) {
                                 break;
             case "faze":        $query = "SELECT * FROM faze";
                                 break;
-            case "meciuri":     $query = "SELECT M.MeciID, S.NumeCompetitie, F.Nume AS Faza, E1.NumeEchipa AS Echipa1, E2.NumeEchipa AS Echipa2, M.ScorEchipa1, M.ScorEchipa2, M.OraIncepere, M.OraSfarsit, M.Locatie
+            case "meciuri":     $query = "SELECT M.MeciID, S.NumeCompetitie, F.Nume AS Faza,
+                                        COALESCE(E1.NumeEchipa, 'TBA') AS Echipa1, COALESCE(E2.NumeEchipa, 'TBA') AS Echipa2,
+                                        M.ScorEchipa1, M.ScorEchipa2, M.OraIncepere, M.OraSfarsit, M.Locatie
                                         FROM meciuri M
                                         LEFT JOIN sporturi S ON M.SportID = S.SportID
                                         LEFT JOIN faze F ON M.FazaID = F.FazaID
@@ -465,7 +459,7 @@ if($_SESSION["admin"]) {
                                 break;
             case "sporturi":    $query = "SELECT * FROM sporturi";
                                 break;
-            default:            header("Location: http://localhost/StudentsLeague/admin.php");
+            default:            header("Location: " . $basePath . "admin.php");
                                 exit();
 
         }
@@ -496,7 +490,7 @@ if($_SESSION["admin"]) {
     <?php
 }
 else{
-    header("Location: http://localhost/StudentsLeague/login.php");
+    header("Location: " . $basePath . "login.php");
     exit();
 }
 ?>

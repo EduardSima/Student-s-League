@@ -2,9 +2,9 @@
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Profile Page</title>
-    <link rel="stylesheet" type="text/css" href="style_body.css">
-    <link rel="stylesheet" type="text/css" href="style_sport_tournaments.css">
-    <link rel="stylesheet" type="text/css" href="style_table.css">
+    <link rel="stylesheet" type="text/css" href="css/style_body.css">
+    <link rel="stylesheet" type="text/css" href="css/style_sport_tournaments.css">
+    <link rel="stylesheet" type="text/css" href="css/style_table.css">
     <link rel="icon" href="images/students_league.ico">
 </head>
 
@@ -24,15 +24,18 @@ date_default_timezone_set("Europe/Bucharest");
 
 <div class="container">
     <?php
-    $query = "SELECT SportID, NumeCompetitie FROM sporturi ORDER BY SportID";
+    $query = "SELECT SportID, NumeCompetitie, ImagineUrl FROM sporturi ORDER BY SportID";
     $query_run=mysqli_query($connection,$query);
     $index = 0;
     while ($row=mysqli_fetch_array($query_run)){
         $index++;?>
         <div class="card">
             <div class="img_sport">
+                <?php if (!empty($row["ImagineUrl"])) { ?>
+                    <img src="<?php echo htmlspecialchars($row["ImagineUrl"], ENT_QUOTES, 'UTF-8'); ?>" alt="" aria-hidden="true">
+                <?php } ?>
                 <div class="title_sport">
-                    <h2><?php echo $row["NumeCompetitie"] ?></h2>
+                    <h2><?php echo htmlspecialchars($row["NumeCompetitie"], ENT_QUOTES, 'UTF-8'); ?></h2>
                 </div>
             </div>
             <div class="btn_phases">
@@ -71,7 +74,10 @@ date_default_timezone_set("Europe/Bucharest");
 <?php if(isset($_GET["interval_match"])){?>
     <div id="content">
         <?php
-        $query = "SELECT S.NumeCompetitie, F.Nume, E1.NumeEchipa, E2.NumeEchipa, M.OraIncepere, M.OraSfarsit, M.Locatie
+        $query = "SELECT S.NumeCompetitie, F.Nume,
+                    COALESCE(E1.NumeEchipa, 'TBA') AS Echipa_1,
+                    COALESCE(E2.NumeEchipa, 'TBA') AS Echipa_2,
+                    M.OraIncepere, M.OraSfarsit, M.Locatie
                     FROM meciuri M
                     LEFT JOIN sporturi S ON M.SportID = S.SportID
                     LEFT JOIN faze F ON M.FazaID = F.FazaID

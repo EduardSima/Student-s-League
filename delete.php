@@ -2,9 +2,9 @@
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Login Page</title>
-    <link rel="stylesheet" type="text/css" href="style_body.css">
-    <link rel="stylesheet" type="text/css" href="style_delete.css">
-    <link rel="stylesheet" type="text/css" href="style_table.css">
+    <link rel="stylesheet" type="text/css" href="css/style_body.css">
+    <link rel="stylesheet" type="text/css" href="css/style_delete.css">
+    <link rel="stylesheet" type="text/css" href="css/style_table.css">
     <link rel="icon" href="images/students_league.ico">
 </head>
 <body>
@@ -12,6 +12,8 @@
 <?php
 include "connection.php";
 include "nav_bar.php";
+
+$basePath = defined('BASE_URL') ? BASE_URL : '/dev/';
 
 if($_SESSION["admin"]) {
     $table = $_SESSION["table"];
@@ -56,7 +58,7 @@ if($_SESSION["admin"]) {
     <div class="card">
         <?php
         switch($table) {
-            case "echipe":      $query = "SELECT E.EchipaID, S.Nume 'Nume Capitan', S.Prenume 'Prenume Capitan', E.NumeEchipa 'Nume Echipa', E.PuncteFotbal 'Puncte Football'
+            case "echipe":      $query = "SELECT E.EchipaID, S.Nume 'Nume Capitan', S.Prenume 'Prenume Capitan', E.NumeEchipa 'Nume Echipa'
                                         FROM echipe E
                                         LEFT JOIN studenti S ON S.StudentID = E.CapitanID";
                                 break;
@@ -69,7 +71,9 @@ if($_SESSION["admin"]) {
                                 break;
             case "faze":        $query = "SELECT * FROM faze";
                                 break;
-            case "meciuri":     $query = "SELECT M.MeciID, S.NumeCompetitie, F.Nume AS Faza, E1.NumeEchipa AS Echipa1, E2.NumeEchipa AS Echipa2, M.ScorEchipa1, M.ScorEchipa2, M.OraIncepere, M.OraSfarsit, M.Locatie
+            case "meciuri":     $query = "SELECT M.MeciID, S.NumeCompetitie, F.Nume AS Faza,
+                                        COALESCE(E1.NumeEchipa, 'TBA') AS Echipa1, COALESCE(E2.NumeEchipa, 'TBA') AS Echipa2,
+                                        M.ScorEchipa1, M.ScorEchipa2, M.OraIncepere, M.OraSfarsit, M.Locatie
                                         FROM meciuri M
                                         LEFT JOIN sporturi S ON M.SportID = S.SportID
                                         LEFT JOIN faze F ON M.FazaID = F.FazaID
@@ -78,7 +82,7 @@ if($_SESSION["admin"]) {
                                 break;
             case "sporturi":    $query = "SELECT * FROM sporturi";
                                 break;
-            default:            header("Location: http://localhost/StudentsLeague/admin.php");
+            default:            header("Location: " . $basePath . "admin.php");
                                 exit();
 
         }
@@ -109,7 +113,7 @@ if($_SESSION["admin"]) {
     <?php
 }
 else{
-    header("Location: http://localhost/StudentsLeague/login.php");
+    header("Location: " . $basePath . "login.php");
     exit();
 }
 ?>

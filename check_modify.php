@@ -2,24 +2,28 @@
 
 include 'connection.php';
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+$basePath = defined('BASE_URL') ? BASE_URL : '/dev/';
 
 $_SESSION['table'] = $_POST['table'];
 
 if(isset($_POST["btn_update"])){
-    header("Location: http://localhost/StudentsLeague/update.php");
+    header("Location: ".$basePath."update.php");
     exit();
 }
 elseif(isset($_POST["btn_insert"])){
-    header("Location: http://localhost/StudentsLeague/insert.php");
+    header("Location: ".$basePath."insert.php");
     exit();
 }
 elseif(isset($_POST["btn_delete"])){
-    header("Location: http://localhost/StudentsLeague/delete.php");
+    header("Location: ".$basePath."delete.php");
     exit();
 }
 else{
-    header("Location: http://localhost/StudentsLeague/admin.php");
+    header("Location: ".$basePath."admin.php");
     exit();
 }
 ?>
