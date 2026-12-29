@@ -71,8 +71,6 @@ dev/
 - The test administrator credentials are defined directly in `check.php` as username `admin` and password `admin`.
 - To log in as a student, use the email address and password from a test record in the `studenti` table.
 
-These credentials are for local development only. Do not use them in a public application.
-
 ## Database
 
 The dump creates the following tables:
